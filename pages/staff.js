@@ -13,6 +13,7 @@ import StaffBookings from '../components/StaffBookings';
 import StaffCustomer from '../components/StaffCustomer';
 import StaffReports from '../components/StaffReports';
 import StaffTeam from '../components/StaffTeam';
+import StaffPromoCodes from '../components/StaffPromoCodes';
 import StaffAlerts from '../components/StaffAlerts';
 
 const RED = '#BA0C2F';
@@ -169,7 +170,7 @@ export default function Staff() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {data && (
             <div role="tablist" style={{ display: 'flex', flexWrap: 'wrap', columnGap: 'clamp(12px, 4vw, 22px)', rowGap: 4, marginBottom: 6 }}>
-              {[['schedule', 'Schedule'], ['bookings', 'Bookings'], ...(perms.reports ? [['reports', 'Reports']] : []), ...(perms.team ? [['team', 'Team']] : [])].map(([k, l]) => (
+              {[['schedule', 'Schedule'], ['bookings', 'Bookings'], ...(perms.reports ? [['reports', 'Reports']] : []), ...(perms.team ? [['team', 'Team']] : []), ...(['admin', 'owner'].includes(data.role) ? [['promo', 'Promo codes']] : [])].map(([k, l]) => (
                 <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)} style={{
                   border: 'none', background: 'none', padding: '0 0 6px', cursor: 'pointer',
                   fontFamily: 'Oswald, sans-serif', fontWeight: 500, fontSize: 'clamp(20px, 6vw, 28px)', textTransform: 'uppercase', letterSpacing: '.03em', lineHeight: 1.1,
@@ -182,9 +183,10 @@ export default function Staff() {
             {view === 'bookings' ? 'Everything booked this day. Collect what\'s owed and mark no-shows.'
               : view === 'reports' ? 'Revenue, bookings, and cage use for any date range.'
               : view === 'team' ? 'Who has staff access, and what coaches are allowed to do.'
+              : view === 'promo' ? 'Discount codes customers can enter when they book or buy.'
               : 'Click an open slot to book, hold, or block it. Click anything on the grid for details.'}
           </div>
-          {data && view !== 'team' && (
+          {data && view !== 'team' && view !== 'promo' && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
               <button onClick={() => setNewOpen({ tab: 'booking', day: dayYmd })} style={{ ...newBtn, background: RED, color: '#fff', border: 'none' }}>+ Book for a customer</button>
               <button onClick={() => setNewOpen({ tab: 'hold', day: dayYmd })} style={newBtn}>Hold time</button>
@@ -239,6 +241,8 @@ export default function Staff() {
         <StaffReports tz={tz} />
       ) : view === 'team' ? (
         <StaffTeam />
+      ) : view === 'promo' ? (
+        <StaffPromoCodes />
       ) : !grid ? (
         <div style={{ color: 'rgba(0,0,0,.4)', fontSize: 14 }}>Loading schedule…</div>
       ) : view === 'bookings' ? (
