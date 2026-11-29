@@ -132,7 +132,7 @@ test('team link: create, open as a parent, delete', async ({ page, browser }) =>
   expect(link).toMatch(/\/join\/[A-Za-z0-9_-]{10,}$/);
 
   // A signed-out parent sees the team name and a sign-in button.
-  const parent = await browser.newContext();
+  const parent = await browser.newContext({ storageState: { cookies: [], origins: [] } });   // signed out
   const pp = await parent.newPage();
   await pp.goto(link);
   await expect(pp.getByRole('heading', { name: new RegExp(`Join ${name}`, 'i') })).toBeVisible();
