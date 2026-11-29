@@ -13,14 +13,17 @@ test.beforeAll(async () => {
 // SiteGround's bot protection answers GitHub's servers with a "Robot Challenge
 // Screen" instead of the site. When that happens the website checks are skipped
 // (not failed): real visitors never see it, and the app checks still run.
+// It can also drop the connection outright (ERR_HTTP2_PROTOCOL_ERROR); same thing.
 async function challenged(res) {
   const body = res ? await res.text().catch(() => '') : '';
   return /Robot Challenge|sgcaptcha|captcha/i.test(body) || (res && res.status() === 202);
 }
+const BLOCKED = 'SiteGround bot protection blocked the test server';
 
 test('website shows the same prices and policies as the app', async ({ page }) => {
-  const res = await page.goto(SITE_URL);
-  test.skip(await challenged(res), 'SiteGround bot protection blocked the test server');
+  let res = null, err = null;
+  try { res = await page.goto(SITE_URL); } catch (e) { err = e; }
+  test.skip(!!err || await challenged(res), BLOCKED);
   await expect(page).toHaveTitle(/The Yard HD/);
   const pk = page.locator('.pkg');
   const p2 = s.party_packages['120'], p3 = s.party_packages['180'];
@@ -41,7 +44,9 @@ test('website shows the same prices and policies as the app', async ({ page }) =
 });
 
 test('website redirects and serves its icons', async ({ request }) => {
-  test.skip(await challenged(await request.get(SITE_URL)), 'SiteGround bot protection blocked the test server');
+  let blocked = false;
+  try { blocked = await challenged(await request.get(SITE_URL)); } catch (e) { blocked = true; }
+  test.skip(blocked, BLOCKED);
   for (const p of ['/favicon.ico', '/apple-touch-icon.png', '/site.webmanifest']) {
     const r = await request.get(SITE_URL + p);
     expect(r.status(), p).toBe(200);
