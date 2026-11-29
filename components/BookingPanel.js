@@ -4,6 +4,7 @@ import PaymentForm from './PaymentForm';
 import PhoneField from './PhoneField';
 import { formatPhone, isPhoneOk } from '../lib/phone';
 import { authFetch } from '../lib/authFetch';
+import PromoCodeField from './PromoCodeField';
 
 function money(cents) { return '$' + (cents / 100).toFixed(2); }
 const lenLabel = (h) => (h < 1 ? '30 min' : `${h} hr`);
@@ -33,6 +34,7 @@ export default function BookingPanel({ kind = 'drop_in', cages, startsAt, settin
   const [result, setResult] = useState(null);
   const [paid, setPaid] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [promo, setPromo] = useState(null); // { code, discountCents }
   const [expired, setExpired] = useState(false); // the checkout hold ran out before payment
 
   // Kept in a ref so the unmount cleanup can read the live values without
@@ -96,7 +98,22 @@ export default function BookingPanel({ kind = 'drop_in', cages, startsAt, settin
 
   const gross = quote?.out_gross_cents ?? 0;
   const covered = Number(quote?.out_hours_covered || 0);
-  const dueNow = isParty && gross > 0 ? Math.max(Math.floor((gross * depositPct) / 100), 1) : gross;
+  const purpose = isParty ? 'party' : kind === 'membership' ? 'membership' : 'drop_in';
+  const promoOn = settings?.promo_codes_enabled !== false;
+  const discount = promo ? Math.min(promo.discountCents, gross) : 0;
+  const net = gross - discount;
+  const dueNow = isParty && net > 0 ? Math.max(Math.floor((net * depositPct) / 100), 1) : net;
+  // A different length changes the price: re-check the code (percent codes change with it).
+  useEffect(() => {
+    if (!promo || quoting) return;
+    let live = true;
+    supabase.rpc('preview_discount', { p_code: promo.code, p_purpose: purpose, p_gross_cents: gross }).then(({ data, error }) => {
+      if (!live) return;
+      if (error || !gross) setPromo(null);
+      else if (data.discount_cents !== promo.discountCents) setPromo({ code: data.code, discountCents: data.discount_cents });
+    });
+    return () => { live = false; };
+  }, [gross, quoting]); // eslint-disable-line react-hooks/exhaustive-deps
   const guestsOk = !isParty || (Number(guests) >= 1 && Number(guests) <= maxGuests);
   const phoneOk = !isParty || (phone.trim() && isPhoneOk(phone));
   const ready = !quoting && !err && (!isParty || (partyName.trim() && guestsOk && phoneOk));
@@ -110,6 +127,7 @@ export default function BookingPanel({ kind = 'drop_in', cages, startsAt, settin
       p_ends_at: endsAt.toISOString(),
       p_kind: kind,
       p_user_id: userId,
+      ...(promo ? { p_discount_code: promo.code } : {}),
       ...(isParty ? {
         p_party_name: partyName.trim(), p_guest_count: Number(guests),
         p_contact_phone: formatPhone(phone) || null, p_notes: partyNotes.trim() || null,
@@ -264,15 +282,20 @@ export default function BookingPanel({ kind = 'drop_in', cages, startsAt, settin
 
                 <div style={{ borderTop: '1px solid rgba(0,0,0,.08)', paddingTop: 14, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14 }}>
                   {kind === 'membership' && covered > 0 && <Row k="From your membership" v={`${covered} hr`} />}
-                  <Row k={isParty ? 'Party package' : 'Total'} v={quoting ? '…' : money(gross)} bold={!isParty} />
+                  <Row k={isParty ? 'Party package' : 'Total'} v={quoting ? '…' : money(gross)} bold={!isParty && !promo} />
+                  {promo && <Row k={`Promo ${promo.code}`} v={`−${money(discount)}`} />}
+                  {promo && !isParty && <Row k="Due now" v={quoting ? '…' : money(net)} bold />}
                   {isParty && <Row k={`Deposit now (${depositPct}%)`} v={quoting ? '…' : money(dueNow)} bold />}
-                  {isParty && <Row k="Balance at the party" v={quoting ? '…' : money(gross - dueNow)} />}
+                  {isParty && <Row k="Balance at the party" v={quoting ? '…' : money(net - dueNow)} />}
                 </div>
+                {promoOn && (gross > 0 || promo) && !quoting && (
+                  <PromoCodeField purpose={purpose} grossCents={gross} applied={promo} onApply={setPromo} disabled={booking} />
+                )}
 
                 {err && <div style={{ fontSize: 12.5, color: '#BA0C2F', lineHeight: 1.6 }}>{err.charAt(0).toUpperCase() + err.slice(1)}</div>}
 
                 <button onClick={confirm} disabled={!ready || booking} style={{ ...primaryBtn, cursor: !ready || booking ? 'default' : 'pointer', opacity: !ready || booking ? 0.6 : 1 }}>
-                  {booking ? 'Booking…' : gross === 0 && !quoting ? 'Confirm booking' : isParty ? 'Continue to deposit' : 'Confirm booking'}
+                  {booking ? 'Booking…' : net === 0 && !quoting ? 'Confirm booking' : isParty ? 'Continue to deposit' : 'Confirm booking'}
                 </button>
               </>
             )}

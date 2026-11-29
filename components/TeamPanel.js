@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import PromoCodeField from './PromoCodeField';
 import { supabase } from '../lib/supabaseClient';
 import PaymentForm from './PaymentForm';
 import { authFetch } from '../lib/authFetch';
@@ -22,6 +23,8 @@ export default function TeamPanel({ startsAt, ymd, hm, tz, settings, onClose, on
   const [signup, setSignup] = useState(null); // { series_id, payment_id, cycle_cents }
   const [clientSecret, setClientSecret] = useState(null);
   const [paid, setPaid] = useState(false);
+  const [promo, setPromo] = useState(null); // first cycle only
+  useEffect(() => { setPromo(null); }, [hours]); // a different length changes the price
 
   const live = useRef({ seriesId: null, paid: false });
   live.current = { seriesId: signup?.series_id || null, paid };
@@ -58,10 +61,12 @@ export default function TeamPanel({ startsAt, ymd, hm, tz, settings, onClose, on
     const { data, error } = await supabase.rpc('customer_team_signup', {
       p_team_name: team.trim(), p_first_date: ymd, p_start_time: hm, p_weekly_hours: hours,
       p_age_division: division.trim() || null, p_league: league || null,
+      ...(promo ? { p_discount_code: promo.code } : {}),
     });
     if (error) { setWorking(false); setErr(error.message); return; }
     const r = Array.isArray(data) ? data[0] : data;
     setSignup(r);
+    if (r.free) { setWorking(false); setPaid(true); return; }
     const res = await fetch('/api/create-payment-intent', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ paymentId: r.payment_id })
@@ -117,7 +122,7 @@ export default function TeamPanel({ startsAt, ymd, hm, tz, settings, onClose, on
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, borderBottom: '1px solid rgba(0,0,0,.08)', paddingBottom: 14 }}>
                   <span style={{ color: 'rgba(0,0,0,.6)' }}>{team.trim()} · first {weeks} weeks</span>
-                  <span style={{ fontWeight: 700 }}>{money(signup.cycle_cents)}</span>
+                  <span style={{ fontWeight: 700 }}>{money(signup.due_cents ?? signup.cycle_cents)}</span>
                 </div>
                 {later.length > 0 && (
                   <div style={{ fontSize: 12.5, lineHeight: 1.5, padding: '9px 11px', borderRadius: 8, background: '#FFF4DE' }}>
@@ -167,10 +172,15 @@ export default function TeamPanel({ startsAt, ymd, hm, tz, settings, onClose, on
                   Your slot is held {horizon} out. Each {weeks}-week cycle is billed {money(cycle(hours))}, with a reminder 7 days before it's due. A cycle unpaid more than {settings?.series_grace_days ?? 5} days past due releases the slot.
                 </div>
 
+                {settings?.promo_codes_enabled !== false && (
+                  <PromoCodeField purpose="team" grossCents={cycle(hours)} applied={promo} onApply={setPromo} disabled={working} />
+                )}
+                {promo && <div style={{ fontSize: 12.5, color: 'rgba(0,0,0,.6)' }}>The promo code applies to this first {weeks}-week cycle.</div>}
+
                 {err && <div style={{ fontSize: 12.5, color: '#BA0C2F', lineHeight: 1.6 }}>{err.charAt(0).toUpperCase() + err.slice(1)}</div>}
 
                 <button onClick={start} disabled={working || !team.trim()} style={{ ...primaryBtn, opacity: working || !team.trim() ? 0.6 : 1, cursor: working || !team.trim() ? 'default' : 'pointer' }}>
-                  {working ? 'Checking the dates…' : `Continue to payment · ${money(cycle(hours))}`}
+                  {working ? 'Checking the dates…' : `Continue to payment · ${money(Math.max(0, cycle(hours) - (promo?.discountCents || 0)))}`}
                 </button>
               </>
             )}

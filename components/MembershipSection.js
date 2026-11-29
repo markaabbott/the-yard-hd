@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import PaymentForm from './PaymentForm';
+import PromoCodeField from './PromoCodeField';
 
 const RED = '#BA0C2F';
 const money = (c) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
@@ -15,6 +16,7 @@ export default function MembershipSection({ userId, settings, tz, onChange }) {
   const [working, setWorking] = useState(false);
   const [err, setErr] = useState(null);
   const [waiting, setWaiting] = useState(false);
+  const [promo, setPromo] = useState(null); // { code, discountCents, byPlan: { [planId]: cents } }
 
   const load = useCallback(async () => {
     const [{ data: p }, { data: t }] = await Promise.all([
@@ -30,9 +32,10 @@ export default function MembershipSection({ userId, settings, tz, onChange }) {
 
   async function buy(plan) {
     setWorking(true); setErr(null); setBuying(plan);
-    const { data, error } = await supabase.rpc('start_membership', { p_plan_id: plan.id });
+    const { data, error } = await supabase.rpc('start_membership', { p_plan_id: plan.id, p_discount_code: promo?.byPlan?.[plan.id] ? promo.code : null });
     if (error) { setWorking(false); setBuying(null); setErr(error.message); return; }
     const r = Array.isArray(data) ? data[0] : data;
+    if (r.free) { setWorking(false); setPromo(null); await paid(); return; }
     const res = await fetch('/api/create-payment-intent', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ paymentId: r.payment_id })
@@ -57,6 +60,18 @@ export default function MembershipSection({ userId, settings, tz, onChange }) {
     setBuying(null);
     onChange?.();
   }
+
+  // A code can be worth a different amount on each plan (percent off), so check it per plan.
+  async function applyPromo(r) {
+    if (!r) { setPromo(null); return; }
+    const byPlan = {};
+    await Promise.all(plans.map(async (p) => {
+      const { data, error } = await supabase.rpc('preview_discount', { p_code: r.code, p_purpose: 'membership', p_gross_cents: p.price_cents });
+      if (!error && data.discount_cents > 0) byPlan[p.id] = data.discount_cents;
+    }));
+    setPromo({ ...r, byPlan });
+  }
+  const promoOn = settings?.promo_codes_enabled !== false;
 
   const fmt = (d) => new Date(d).toLocaleDateString(undefined, { timeZone: tz, month: 'long', day: 'numeric' });
   const days = settings?.membership_term_days ?? 31;
@@ -86,11 +101,20 @@ export default function MembershipSection({ userId, settings, tz, onChange }) {
               ? <><strong>Running low?</strong> Buy another plan any time. Its hours are added to what you have left, and your {days} days start over from today.</>
               : <>Buy a block of cage hours for the next {days} days, then book any open cage on the Drop-in tab. Extra time is billed at your member rate.</>}
           </div>
+          {promoOn && plans.length > 0 && (
+            <PromoCodeField purpose="membership" grossCents={Math.max(...plans.map((p) => p.price_cents))}
+              applied={promo ? { code: promo.code, discountCents: Math.max(0, ...Object.values(promo.byPlan)) } : null}
+              onApply={applyPromo} disabled={working || !!clientSecret || waiting} />
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
             {plans.map((p) => (
               <div key={p.id} style={{ background: '#fff', border: '1px solid rgba(0,0,0,.1)', borderRadius: 10, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 500, fontSize: 20, textTransform: 'uppercase' }}>{p.name}</div>
-                <div style={{ fontSize: 26, fontWeight: 700 }}>{money(p.price_cents)}</div>
+                <div style={{ fontSize: 26, fontWeight: 700 }}>
+                  {promo?.byPlan?.[p.id]
+                    ? <><span style={{ textDecoration: 'line-through', color: 'rgba(0,0,0,.4)', fontSize: 18, marginRight: 8 }}>{money(p.price_cents)}</span>{money(p.price_cents - promo.byPlan[p.id])}</>
+                    : money(p.price_cents)}
+                </div>
                 <div style={{ fontSize: 13.5, color: 'rgba(0,0,0,.6)', lineHeight: 1.5 }}>
                   {Number(p.hours)} cage hours for {days} days<br />Extra time {money(p.member_hourly_rate_cents)}/hr
                 </div>
@@ -113,7 +137,7 @@ export default function MembershipSection({ userId, settings, tz, onChange }) {
             <div style={{ background: '#fff', borderRadius: 12, width: '100%', maxWidth: 440, padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: 16, boxShadow: '0 24px 60px rgba(0,0,0,.22)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <div style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 500, fontSize: 20, textTransform: 'uppercase' }}>{buying.name}</div>
-                <div style={{ fontWeight: 700 }}>{money(buying.price_cents)}</div>
+                <div style={{ fontWeight: 700 }}>{money(buying.price_cents - (promo?.byPlan?.[buying.id] || 0))}</div>
               </div>
               <PaymentForm clientSecret={clientSecret} onSuccess={paid} />
               <button onClick={() => { setClientSecret(null); setBuying(null); }} style={{ border: 'none', background: 'none', fontSize: 13, color: 'rgba(0,0,0,.5)', textDecoration: 'underline', cursor: 'pointer', padding: 0, alignSelf: 'flex-start' }}>
