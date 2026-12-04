@@ -15,6 +15,8 @@ import StaffReports from '../components/StaffReports';
 import StaffTeam from '../components/StaffTeam';
 import StaffPromoCodes from '../components/StaffPromoCodes';
 import StaffAlerts from '../components/StaffAlerts';
+import StaffClinics from '../components/StaffClinics';
+import StaffCustomerList from '../components/StaffCustomerList';
 
 const RED = '#BA0C2F';
 const FALLBACK_TZ = 'America/Los_Angeles';
@@ -170,7 +172,7 @@ export default function Staff() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {data && (
             <div role="tablist" style={{ display: 'flex', flexWrap: 'wrap', columnGap: 'clamp(12px, 4vw, 22px)', rowGap: 4, marginBottom: 6 }}>
-              {[['schedule', 'Schedule'], ['bookings', 'Bookings'], ...(perms.reports ? [['reports', 'Reports']] : []), ...(perms.team ? [['team', 'Team']] : []), ...(['admin', 'owner'].includes(data.role) ? [['promo', 'Promo codes']] : [])].map(([k, l]) => (
+              {[['schedule', 'Schedule'], ['bookings', 'Bookings'], ['customers', 'Customers'], ['clinics', 'Clinics'], ...(perms.reports ? [['reports', 'Reports']] : []), ...(perms.team ? [['team', 'Team']] : []), ...(['admin', 'owner'].includes(data.role) ? [['promo', 'Promo codes']] : [])].map(([k, l]) => (
                 <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)} style={{
                   border: 'none', background: 'none', padding: '0 0 6px', cursor: 'pointer',
                   fontFamily: 'Oswald, sans-serif', fontWeight: 500, fontSize: 'clamp(20px, 6vw, 28px)', textTransform: 'uppercase', letterSpacing: '.03em', lineHeight: 1.1,
@@ -184,9 +186,11 @@ export default function Staff() {
               : view === 'reports' ? 'Revenue, bookings, and cage use for any date range.'
               : view === 'team' ? 'Who has staff access, and what coaches are allowed to do.'
               : view === 'promo' ? 'Discount codes customers can enter when they book or buy.'
+              : view === 'customers' ? 'Everyone with an account. Click a name to see their bookings, waivers and membership.'
+              : view === 'clinics' ? 'Camps, clinics and lesson series. Customers sign up under the Clinics tab.'
               : 'Click an open slot to book, hold, or block it. Click anything on the grid for details.'}
           </div>
-          {data && view !== 'team' && view !== 'promo' && (
+          {data && !['team', 'promo', 'clinics', 'customers'].includes(view) && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
               <button onClick={() => setNewOpen({ tab: 'booking', day: dayYmd })} style={{ ...newBtn, background: RED, color: '#fff', border: 'none' }}>+ Book for a customer</button>
               <button onClick={() => setNewOpen({ tab: 'hold', day: dayYmd })} style={newBtn}>Hold time</button>
@@ -195,7 +199,7 @@ export default function Staff() {
             </div>
           )}
         </div>
-        {!['reports', 'team', 'promo'].includes(view) && <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        {!['reports', 'team', 'promo', 'clinics', 'customers'].includes(view) && <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <button onClick={() => setDayYmd(addDaysYmd(dayYmd, -1))} style={navBtn} aria-label="Previous day">‹</button>
           <div style={{ fontWeight: 700, fontSize: 15, minWidth: 200, textAlign: 'center' }}>{labelYmd(dayYmd)}</div>
           <button onClick={() => setDayYmd(addDaysYmd(dayYmd, 1))} style={navBtn} aria-label="Next day">›</button>
@@ -243,6 +247,10 @@ export default function Staff() {
         <StaffTeam />
       ) : view === 'promo' ? (
         <StaffPromoCodes />
+      ) : view === 'customers' ? (
+        <StaffCustomerList tz={tz} onOpen={(id) => setCustOpen({ id })} />
+      ) : view === 'clinics' ? (
+        <StaffClinics tz={tz} cages={cages} isAdmin={['admin', 'owner'].includes(data?.role)} />
       ) : !grid ? (
         <div style={{ color: 'rgba(0,0,0,.4)', fontSize: 14 }}>Loading schedule…</div>
       ) : view === 'bookings' ? (

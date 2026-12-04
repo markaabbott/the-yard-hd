@@ -16,12 +16,14 @@ import SignedInAs from '../components/SignedInAs';
 import { localParts } from '../lib/facilityTime';
 import Logo from '../components/Logo';
 import HelpLine from '../components/HelpLine';
+import ClinicsSection from '../components/ClinicsSection';
 
 const MODES = [
   { k: 'drop', t: 'Drop-in', sub: 'One cage, 30 min – 2 hr' },
   { k: 'party', t: 'Party', sub: 'Whole facility, 2 or 3 hr' },
   { k: 'team', t: 'Team practice', sub: 'Weekly, whole facility' },
   { k: 'member', t: 'Membership', sub: 'Monthly cage hours' },
+  { k: 'clinics', t: 'Clinics', sub: 'Camps & lessons' },
 ];
 
 const FALLBACK_TZ = 'America/Los_Angeles';
@@ -295,7 +297,11 @@ export default function Schedule() {
         <MembershipSection userId={user.id} settings={settings} tz={tz} onChange={loadMember} />
       )}
 
-      {mode !== 'member' && (<>
+      {mode === 'clinics' && settings && (
+        <ClinicsSection userId={user.id} waivers={waivers} settings={settings} tz={tz} onAddPlayer={() => setAddPlayers(true)} />
+      )}
+
+      {mode !== 'member' && mode !== 'clinics' && (<>
       {wholeFacility && (
         <div style={{ fontSize: 13.5, lineHeight: 1.6, padding: '10px 14px', borderRadius: 8, background: '#FBEDEF', marginBottom: 14 }}>
           {mode === 'party'
