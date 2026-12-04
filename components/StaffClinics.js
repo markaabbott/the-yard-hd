@@ -108,7 +108,7 @@ function ClinicDetail({ clinic: c, counts, tz, cages, isAdmin, fmtDay, fmtTime, 
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(null);   // 'clinic' | session id | registration id
-  const [addOpen, setAddOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(c.sessions.length === 0 && c.status !== 'canceled');
 
   const loadRoster = useCallback(async () => {
     try { setRoster((await api(`/api/staff/clinics?id=${c.id}`)).roster); } catch (e) { setErr(e.message); }
@@ -166,7 +166,10 @@ function ClinicDetail({ clinic: c, counts, tz, cages, isAdmin, fmtDay, fmtTime, 
         {isAdmin && c.status !== 'canceled' && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button onClick={onEdit} disabled={busy} style={plainBtn}>Edit details</button>
-            {c.status === 'draft' && <button onClick={() => run(() => rpc('publish_clinic', { p_clinic_id: c.id }), (o) => `Published. ${o.placed} session${o.placed === 1 ? ' is' : 's are'} on the schedule, and customers can sign up under Clinics.`)} disabled={busy || !c.sessions.length} style={redBtn}>Publish</button>}
+            {c.status === 'draft' && <button onClick={() => {
+              if (!c.sessions.length) { setMsg(null); setAddOpen(true); setErr('Add at least one session (day and time) below, then click Publish.'); return; }
+              run(() => rpc('publish_clinic', { p_clinic_id: c.id }), (o) => `Published. ${o.placed} session${o.placed === 1 ? ' is' : 's are'} on the schedule, and customers can sign up under Clinics.`);
+            }} disabled={busy} style={{ ...redBtn, opacity: busy ? 0.6 : 1 }}>{busy ? 'Publishing…' : 'Publish'}</button>}
             {c.status === 'published' && <button onClick={() => setStatus('closed')} disabled={busy} style={plainBtn}>Close registration</button>}
             {c.status === 'closed' && <button onClick={() => setStatus('published')} disabled={busy} style={plainBtn}>Reopen registration</button>}
             {confirm === 'clinic'
@@ -184,9 +187,9 @@ function ClinicDetail({ clinic: c, counts, tz, cages, isAdmin, fmtDay, fmtTime, 
       <div style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={head}>Sessions</div>
-          {isAdmin && c.status !== 'canceled' && <button onClick={() => setAddOpen((v) => !v)} style={linkBtn}>{addOpen ? 'Done adding' : '+ Add session'}</button>}
+          {isAdmin && c.status !== 'canceled' && <button onClick={() => setAddOpen((v) => !v)} style={addOpen ? linkBtn : { ...plainBtn, padding: '6px 12px' }}>{addOpen ? 'Done adding' : '+ Add session'}</button>}
         </div>
-        {addOpen && <AddSession tz={tz} cages={cages} last={c.sessions[c.sessions.length - 1]} busy={busy}
+        {isAdmin && addOpen && <AddSession tz={tz} cages={cages} last={c.sessions[c.sessions.length - 1]} busy={busy}
           onAdd={(starts, ends, cageIds) => run(() => rpc('add_clinic_session', { p_clinic_id: c.id, p_starts_at: starts.toISOString(), p_ends_at: ends.toISOString(), p_cage_ids: cageIds }),
             c.status === 'draft' ? 'Session added.' : 'Session added and put on the schedule.')} />}
         {c.sessions.length === 0 && <div style={{ fontSize: 13, color: 'rgba(0,0,0,.5)', padding: '6px 0' }}>No sessions yet.</div>}
