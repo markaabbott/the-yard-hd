@@ -1,5 +1,6 @@
 import Head from 'next/head';
 import Link from 'next/link';
+import Logo from './Logo';
 
 // Shared shell for /privacy and /terms. Public pages: no sign-in needed.
 const RED = '#BA0C2F';
@@ -23,7 +24,7 @@ export default function LegalPage({ title, effective, children }) {
     <main style={{ minHeight: '100vh', padding: '40px 20px 80px' }}>
       <Head><title>{`${title} · The Yard HD`}</title></Head>
       <article style={{ maxWidth: 760, margin: '0 auto', background: '#fff', border: '1px solid rgba(0,0,0,.08)', borderRadius: 10, padding: 'clamp(24px, 5vw, 48px)' }}>
-        <div style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 500, fontSize: 13, letterSpacing: '.14em', textTransform: 'uppercase', color: RED }}>The Yard HD</div>
+        <Logo height={34} href="/" />
         <h1 style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 500, fontSize: 'clamp(32px, 6vw, 44px)', lineHeight: 1.05, textTransform: 'uppercase', margin: '8px 0 6px' }}>{title}</h1>
         <div style={{ fontSize: 13, color: 'rgba(0,0,0,.55)', marginBottom: 8 }}>Effective {effective}</div>
         {children}
