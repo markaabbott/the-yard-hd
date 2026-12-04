@@ -9,10 +9,11 @@ import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 import { supabaseAdmin as admin } from '../../lib/supabaseAdmin';
 import { drainNotifications } from '../../lib/notifications';
+import { withReporting, reportError } from '../../lib/reportError';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-06-20' });
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end('Method not allowed');
 
   const { groupId, reason, chargeFee } = req.body || {};
@@ -61,7 +62,7 @@ export default async function handler(req, res) {
         if (refundRow) await admin.from('payments').update({ stripe_refund_id: refund.id }).eq('id', refundRow.id);
       } catch (e) {
         refundError = e.message;
-        console.error('[cancel-booking] stripe refund failed', groupId, e.message);
+        await reportError(e, { where: 'cancel-booking refund', extra: { groupId } });
         if (refundRow) {
           await admin.from('payments').update({
             status: 'failed',
@@ -85,3 +86,5 @@ export default async function handler(req, res) {
     refundError: refundError ? 'refund_pending' : null,
   });
 }
+
+export default withReporting('cancel-booking', handler);

@@ -6,9 +6,10 @@
 
 import Stripe from 'stripe';
 import { supabaseAdmin as supabase } from '../../lib/supabaseAdmin';
+import { withReporting, reportError } from '../../lib/reportError';
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-06-20' });
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end('Method not allowed');
 
   const { paymentId } = req.body || {};
@@ -53,7 +54,9 @@ export default async function handler(req, res) {
   res.status(200).json({ clientSecret: intent.client_secret });
   } catch (e) {
     // Log the real Stripe error for Vercel's logs; show the customer something plain.
-    console.error('[create-payment-intent] stripe error', e?.type, e?.code, e?.message);
+    await reportError(e, { where: 'create-payment-intent', tags: { stripe_code: e?.code || e?.type || 'unknown' } });
     res.status(502).json({ error: 'The card form could not load. Please try again in a minute, or call The Yard at (760) 553-5996.', code: e?.code || e?.type || null });
   }
 }
+
+export default withReporting('create-payment-intent', handler);

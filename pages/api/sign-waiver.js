@@ -10,6 +10,7 @@
 import { supabaseAdmin as admin } from '../../lib/supabaseAdmin';
 import { WAIVER_VERSION, WAIVER_YEARS } from '../../lib/waiverText';
 import { teamByToken, addPlayers } from '../../lib/waiverServer';
+import { withReporting, reportError } from '../../lib/reportError';
 
 const REL = ['self', 'parent', 'guardian'];
 
@@ -20,7 +21,7 @@ function ageOn(dobYmd, today) {
   return age;
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end('Method not allowed');
 
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -88,3 +89,5 @@ export default async function handler(req, res) {
   }
   res.status(200).json({ signed: data, team: team ? team.name : null });
 }
+
+export default withReporting('sign-waiver', handler);

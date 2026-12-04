@@ -9,10 +9,11 @@
 
 import Stripe from 'stripe';
 import { supabaseAdmin as supabase } from '../../lib/supabaseAdmin';
+import { withReporting, reportError } from '../../lib/reportError';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-06-20' });
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end('Method not allowed');
 
   const { groupId, seriesId } = req.body || {};
@@ -102,6 +103,8 @@ async function cancelIntent(id) {
     }
   } catch (e) {
     // A Stripe hiccup must not stop us from freeing the slot.
-    console.error('[release-hold] stripe cancel failed', id, e.message);
+    await reportError(e, { where: 'release-hold stripe cancel', level: 'warning', extra: { id } });
   }
 }
+
+export default withReporting('release-hold', handler);

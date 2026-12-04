@@ -7,6 +7,7 @@
 import Stripe from 'stripe';
 import { supabaseAdmin as supabase } from '../../lib/supabaseAdmin';
 import { drainNotifications } from '../../lib/notifications';
+import { withReporting, reportError } from '../../lib/reportError';
 export const config = { api: { bodyParser: false } };
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-06-20' });
@@ -17,7 +18,7 @@ async function buffer(readable) {
   return Buffer.concat(chunks);
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end('Method not allowed');
 
   let event;
@@ -110,7 +111,7 @@ export default async function handler(req, res) {
   } catch (err) {
     // Return 500 so Stripe retries — our RPCs are idempotent (confirm_payment
     // checks status = 'succeeded' first), so a retry is always safe.
-    console.error(`Error handling ${event.type}:`, err.message);
+    await reportError(err, { where: 'stripe-webhook', extra: { type: event.type, id: event.id } });
     return res.status(500).send('handler error');
   }
 
@@ -138,3 +139,5 @@ async function lateForReleasedHold(intentId) {
   }
   return false;
 }
+
+export default withReporting('stripe-webhook', handler);
