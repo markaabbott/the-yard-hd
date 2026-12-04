@@ -195,7 +195,7 @@ export default function Staff() {
             </div>
           )}
         </div>
-        {!['reports', 'team'].includes(view) && <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        {!['reports', 'team', 'promo'].includes(view) && <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <button onClick={() => setDayYmd(addDaysYmd(dayYmd, -1))} style={navBtn} aria-label="Previous day">‹</button>
           <div style={{ fontWeight: 700, fontSize: 15, minWidth: 200, textAlign: 'center' }}>{labelYmd(dayYmd)}</div>
           <button onClick={() => setDayYmd(addDaysYmd(dayYmd, 1))} style={navBtn} aria-label="Next day">›</button>
