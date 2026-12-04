@@ -15,6 +15,7 @@ import WaiverCenter, { WaiverAlertBar } from '../components/WaiverCenter';
 import SignedInAs from '../components/SignedInAs';
 import { localParts } from '../lib/facilityTime';
 import Logo from '../components/Logo';
+import HelpLine from '../components/HelpLine';
 
 const MODES = [
   { k: 'drop', t: 'Drop-in', sub: 'One cage, 30 min – 2 hr' },
@@ -413,6 +414,7 @@ export default function Schedule() {
           onBooked={() => { setSelected(null); load(); loadMember(); setBookingsKey((k) => k + 1); }}
         />
       )}
+      <HelpLine phone={settings?.phone || undefined} style={{ marginTop: 28, textAlign: 'center' }} />
     </main>
   );
 }
