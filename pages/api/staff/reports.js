@@ -142,8 +142,22 @@ export default async function handler(req, res) {
       if (c > 0) { owedCents += c; if (!counted.has(x.reservation_group_id)) { counted.add(x.reservation_group_id); owedCount += 1; } }
     }
 
+    // Online checkout: customers who reached the card form, and how many paid.
+    // Only self-service card checkouts (the customer started it), not staff charges.
+    const tries = await all(() => admin.from('payments')
+      .select('status, purpose, user_id, recorded_by, created_at')
+      .eq('entry_type', 'charge').eq('method', 'card')
+      .gte('created_at', start).lt('created_at', end));
+    const self = tries.filter((p) => p.user_id && p.recorded_by === p.user_id);
+    const recentCut = Date.now() - 20 * 60000; // still inside a checkout hold: not decided yet
+    const decided = self.filter((p) => p.status === 'succeeded' || new Date(p.created_at).getTime() < recentCut);
+    const paidN = decided.filter((p) => p.status === 'succeeded').length;
+    const checkout = { started: decided.length, paid: paidN, dropped: decided.length - paidN,
+      rate: decided.length ? Math.round((paidN / decided.length) * 100) : null };
+
     res.status(200).json({
       tz,
+      checkout,
       money: { grossCents: gross, refundsCents: refunds, feesCents: fees, netCents: gross + refunds - fees, method, comps, donationsCents: donations },
       byPurpose: Object.values(byPurpose).sort((a, b) => b.cents - a.cents),
       byDay: Object.entries(byDay).sort(([a], [b]) => a.localeCompare(b)).map(([day, v]) => ({ day, ...v, net: v.collected + v.refunds - v.fees })),
