@@ -52,3 +52,11 @@ test('staff can download a customer waiver PDF', async ({ request }) => {
   const r = await request.get(`/api/waiver-pdf?id=${tok.customer.waiverId}`, { headers: h });
   expect(r.status()).toBe(200);
 });
+
+test('customers tab lists every account', async ({ page }) => {
+  await page.goto('/staff');
+  await page.getByRole('tab', { name: 'Customers' }).click();
+  await page.getByLabel('Filter customers').fill('E2E Customer');
+  await expect(page.getByRole('cell', { name: /E2E Customer/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Clinics' })).toBeVisible();
+});

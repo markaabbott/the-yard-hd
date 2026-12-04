@@ -155,3 +155,17 @@ test('membership tab lists plans without buying', async ({ page }) => {
   }
   await expect(page.getByRole('button', { name: /buy plan|add these hours/i }).first()).toBeVisible();
 });
+
+test('clinics tab lists open clinics', async ({ page }) => {
+  await openSchedule(page);
+  await tab(page, 'clinics').click();
+  const { data: clinics } = await admin().rpc('list_clinics', { p_include_past: false });
+  if (!clinics?.length) {
+    await expect(page.getByText('No clinics are scheduled right now')).toBeVisible();
+    return;
+  }
+  for (const c of clinics) {
+    await expect(page.locator('body')).toContainText(c.title, { ignoreCase: true });
+    await expect(page.locator('body')).toContainText(money(c.price_cents));
+  }
+});

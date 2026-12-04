@@ -38,6 +38,8 @@ test('website shows the same prices and policies as the app', async ({ page }) =
   await expect(body).toContainText(`half back between ${s.cancel_free_hours} and ${s.cancel_half_hours} hours`);
   await expect(body).toContainText(`From ${money(s.drop_in_prices['30'])}`, { ignoreCase: true });
   await expect(page.locator('a[href="https://x.com/theyardhd"]').first()).toBeVisible();
+  await expect(page.locator('a[href="https://www.facebook.com/theyardhdcage/"]').first()).toBeVisible();
+  await expect(page.locator('a[href="https://www.instagram.com/theyard_hd"]').first()).toBeVisible();
   // Every Book button goes to the booking app.
   const books = page.locator('a', { hasText: /book/i });
   for (const href of await books.evaluateAll((els) => els.map((e) => e.href))) expect(href).toContain('app.theyardhd.com');
@@ -85,6 +87,8 @@ test('private API routes refuse signed-out requests', async ({ request }) => {
   const checks = [
     ['GET', `/api/staff/day?start=${now}&end=${now}`],
     ['GET', '/api/staff/customers?q=a'],
+    ['GET', '/api/staff/clinics?id=00000000-0000-0000-0000-000000000000'],
+    ['POST', '/api/clinic-cancel'],
     ['GET', '/api/teams'],
     ['GET', '/api/waiver-pdf?id=00000000-0000-0000-0000-000000000000'],
     ['POST', '/api/sign-waiver'],
