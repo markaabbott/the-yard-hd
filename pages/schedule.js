@@ -14,6 +14,7 @@ import { PENDING_JOIN_KEY } from '../lib/joinLink';
 import WaiverCenter, { WaiverAlertBar } from '../components/WaiverCenter';
 import SignedInAs from '../components/SignedInAs';
 import { localParts } from '../lib/facilityTime';
+import Logo from '../components/Logo';
 
 const MODES = [
   { k: 'drop', t: 'Drop-in', sub: 'One cage, 30 min – 2 hr' },
@@ -252,10 +253,8 @@ export default function Schedule() {
 
   return (
     <main style={{ maxWidth: 1100, margin: '0 auto', padding: '28px 20px 80px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22, flexWrap: 'wrap', gap: 12 }}>
-        <div style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 500, fontSize: 26, textTransform: 'uppercase', letterSpacing: '.03em' }}>
-          Book a session
-        </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 14, marginBottom: 18, borderBottom: '1px solid rgba(0,0,0,.08)', flexWrap: 'wrap', gap: 12 }}>
+        <Logo height={34} href="/schedule" />
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <WaiverCenter waivers={waivers} onAddPlayer={() => setAddPlayers(true)} />
           <SignedInAs user={user} />
@@ -269,6 +268,9 @@ export default function Schedule() {
           </button>
         </div>
       </div>
+      <h1 style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 500, fontSize: 26, textTransform: 'uppercase', letterSpacing: '.03em', margin: '0 0 18px' }}>
+        Book a session
+      </h1>
 
       {settings && <MyBookings key={bookingsKey} userId={user.id} settings={settings} tz={tz} onChange={load} />}
       <MyTeams userId={user.id} tz={tz} refreshKey={teamsKey} />

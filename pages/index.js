@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '../lib/AuthContext';
+import Logo from '../components/Logo';
 
 export default function Home() {
   const { user, loading } = useAuth();
@@ -13,9 +14,7 @@ export default function Home() {
 
   return (
     <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ fontFamily: 'Oswald, sans-serif', fontSize: 14, letterSpacing: '.08em', textTransform: 'uppercase', color: '#8a8578' }}>
-        Loading The Yard HD…
-      </div>
+      <Logo height={44} style={{ opacity: 0.85 }} />
     </main>
   );
 }

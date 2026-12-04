@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../lib/AuthContext';
+import Logo from '../components/Logo';
 
 export default function SignIn() {
   const { signInWithGoogle, signInWithApple, signInWithMagicLink } = useAuth();
@@ -18,9 +19,7 @@ export default function SignIn() {
   return (
     <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
       <div style={{ width: '100%', maxWidth: 380, background: '#fff', border: '1px solid rgba(0,0,0,.08)', borderRadius: 10, padding: '36px 30px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-        <div style={{ textAlign: 'center', fontFamily: 'Oswald, sans-serif', fontWeight: 500, fontSize: 24, letterSpacing: '.04em', textTransform: 'uppercase' }}>
-          The Yard HD
-        </div>
+        <div style={{ display: 'flex', justifyContent: 'center' }}><Logo height={52} /></div>
         <p style={{ textAlign: 'center', fontSize: 13.5, color: 'rgba(0,0,0,.6)', margin: 0 }}>
           Sign in to book a cage, join a team, or manage your membership.
         </p>
