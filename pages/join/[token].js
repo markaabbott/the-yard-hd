@@ -4,6 +4,7 @@ import { useAuth } from '../../lib/AuthContext';
 import { authFetch } from '../../lib/authFetch';
 import WaiverPanel from '../../components/WaiverPanel';
 import { PENDING_JOIN_KEY } from '../../lib/joinLink';
+import Logo from '../../components/Logo';
 
 const RED = '#BA0C2F';
 
@@ -56,7 +57,7 @@ export default function Join() {
   return (
     <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
       <div style={{ width: '100%', maxWidth: 460, background: '#fff', border: '1px solid rgba(0,0,0,.08)', borderRadius: 12, padding: '30px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 500, fontSize: 13, letterSpacing: '.16em', textTransform: 'uppercase', color: RED }}>The Yard HD</div>
+        <Logo height={34} />
 
         {err && <div style={{ fontSize: 15, lineHeight: 1.6 }}>{err}</div>}
         {!err && !info && <div style={{ fontSize: 14, color: 'rgba(0,0,0,.55)' }}>Loading…</div>}
