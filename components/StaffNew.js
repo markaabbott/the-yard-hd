@@ -4,6 +4,7 @@ import { zonedTimeToUtc, localParts, hmLabel, todayYmd, addDaysYmd } from '../li
 import { staffAction, searchCustomers, createCustomer, cardIntent, releaseHold } from '../lib/staffApi';
 import PaymentForm from './PaymentForm';
 import PhoneField from './PhoneField';
+import PromoCodeField from './PromoCodeField';
 import { formatPhone, isPhoneOk } from '../lib/phone';
 
 // Right-side drawer for anything staff put on the grid themselves:
@@ -72,6 +73,7 @@ export default function StaffNew({ initial = {}, tz, settings, cages = [], canBl
   const [party, setParty] = useState({ name: '', count: '' });
   const [pay, setPay] = useState('card');
   const [compMemo, setCompMemo] = useState('');
+  const [promo, setPromo] = useState(null);   // { code, discountCents }
   const [notes, setNotes] = useState('');
   const [notify, setNotify] = useState(true);
   const [quote, setQuote] = useState(null);
@@ -157,8 +159,19 @@ export default function StaffNew({ initial = {}, tz, settings, cages = [], canBl
   useEffect(() => () => { const c = cardRef.current; if (c && !c.paid) releaseHold(c.groupId); }, []);
 
   const gross = quote?.out_gross_cents ?? 0;
-  const deposit = kind === 'party' && gross > 0 && !['later', 'comp'].includes(pay);
-  const due = pay === 'comp' ? 0 : deposit ? Math.max(Math.floor((gross * depositPct) / 100), 1) : gross;
+  const promoPurpose = kind === 'membership' ? 'membership' : kind === 'party' ? 'party' : 'drop_in';
+  const off = pay === 'comp' || !promo ? 0 : Math.min(promo.discountCents, gross);
+  const net = gross - off;
+  const deposit = kind === 'party' && net > 0 && !['later', 'comp'].includes(pay);
+  const due = pay === 'comp' ? 0 : deposit ? Math.max(Math.floor((net * depositPct) / 100), 1) : net;
+  // The price changed (length, cages, kind): re-check the code against the new total.
+  const promoCode = promo?.code;
+  useEffect(() => {
+    if (!promoCode) return;
+    if (!gross) { setPromo(null); return; }
+    supabase.rpc('preview_discount', { p_code: promoCode, p_purpose: promoPurpose, p_gross_cents: gross })
+      .then(({ data, error }) => setPromo(error ? null : { code: data.code, discountCents: data.discount_cents }));
+  }, [promoCode, gross, promoPurpose]);
 
   const timeOpts = [];
   for (let m = Math.min(openM, 6 * 60); m + (tab === 'block' ? 0 : step) <= Math.max(closeM, 23 * 60); m += step) {
@@ -244,6 +257,7 @@ export default function StaffNew({ initial = {}, tz, settings, cages = [], canBl
       p_notes: notes.trim() || null, p_payment: pay,
       p_comp_memo: pay === 'comp' ? compMemo.trim() : null,
       p_notify: !!custEmail && notify, p_from_hold: fromHold?.groupId || null,
+      p_discount_code: pay !== 'comp' && promo ? promo.code : null,
     });
     if (r.status === 'pending_payment' && r.payment_id) {
       try {
@@ -257,6 +271,7 @@ export default function StaffNew({ initial = {}, tz, settings, cages = [], canBl
     }
     const paid = r.due_now_cents || 0;
     const payText = pay === 'comp' ? 'No charge.'
+      : promo && paid === 0 ? `Free with promo code ${promo.code}.`
       : paid === 0 ? (r.hours_covered > 0 ? `${Number(r.hours_covered)} member hours used.` : 'Nothing owed.')
       : pay === 'later' ? `${money(paid)} due at check-in.`
       : `${money(paid)} ${pay} recorded${r.is_deposit ? ' as the deposit' : ''}.`;
@@ -546,6 +561,7 @@ export default function StaffNew({ initial = {}, tz, settings, cages = [], canBl
                       {PAYS.filter((p) => canComp || p.k !== 'comp').map((p) => <button key={p.k} onClick={() => setPay(p.k)} style={choice(pay === p.k)}>{p.t}</button>)}
                     </div>
                     {pay === 'comp' && <input value={compMemo} onChange={(e) => setCompMemo(e.target.value)} placeholder="Why is it free? (required)" style={field} />}
+                    {pay !== 'comp' && gross > 0 && <PromoCodeField purpose={promoPurpose} grossCents={gross} applied={promo} onApply={setPromo} />}
                     <div style={{ border: '1px solid rgba(0,0,0,.1)', borderRadius: 8, fontSize: 14 }}>
                       {quoteErr ? (
                         <div style={{ padding: '10px 12px', color: RED, fontSize: 13 }}>{quoteErr}</div>
@@ -553,7 +569,8 @@ export default function StaffNew({ initial = {}, tz, settings, cages = [], canBl
                         <>
                           <div style={sumRow}><span>{isParty ? `Party package · ${durLabel(dur)}` : cageIds.length ? `${durLabel(dur)} × ${cageIds.length} cage${cageIds.length > 1 ? 's' : ''}` : 'Pick a cage'}</span><span>{quote ? money(gross) : '—'}</span></div>
                           {kind === 'membership' && quote?.out_hours_covered > 0 && <div style={{ ...sumRow, ...sub }}><span>{Number(quote.out_hours_covered)} hrs from their membership</span><span>covered</span></div>}
-                          {deposit && <div style={{ ...sumRow, ...sub }}><span>Balance at the party</span><span>{money(gross - due)}</span></div>}
+                          {off > 0 && <div style={{ ...sumRow, ...sub, color: '#14783C' }}><span>Promo {promo.code}</span><span>−{money(off)}</span></div>}
+                          {deposit && <div style={{ ...sumRow, ...sub }}><span>Balance at the party</span><span>{money(net - due)}</span></div>}
                           <div style={{ ...sumRow, fontWeight: 700, borderTop: '1px solid rgba(0,0,0,.08)' }}>
                             <span>{pay === 'later' ? 'Due at check-in' : pay === 'comp' ? 'Customer pays' : deposit ? `Deposit now (${depositPct}%)` : 'Due now'}</span>
                             <span>{quote ? money(due) : '—'}</span>

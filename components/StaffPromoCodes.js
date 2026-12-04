@@ -4,10 +4,10 @@ import { supabase } from '../lib/supabaseClient';
 // Promo codes tab (owners and admins): turn codes on or off for everyone,
 // create codes, and see how much each one has been used.
 const RED = '#BA0C2F';
-const KINDS = [['drop_in', 'Drop-in'], ['party', 'Parties'], ['membership', 'Memberships'], ['team', 'Team practice']];
+const KINDS = [['drop_in', 'Drop-in'], ['party', 'Parties'], ['membership', 'Memberships'], ['team', 'Team practice'], ['clinic', 'Clinics']];
 const money = (c) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 const fmt = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '');
-const blank = { code: '', kind: 'percent', value: '', applies: ['drop_in', 'party', 'membership', 'team'], max: '', once: true, starts: '', expires: '' };
+const blank = { code: '', kind: 'percent', value: '', applies: ['drop_in', 'party', 'membership', 'team', 'clinic'], max: '', once: true, starts: '', expires: '' };
 
 export default function StaffPromoCodes() {
   const [enabled, setEnabled] = useState(null);
