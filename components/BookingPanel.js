@@ -5,6 +5,8 @@ import PhoneField from './PhoneField';
 import { formatPhone, isPhoneOk } from '../lib/phone';
 import { authFetch } from '../lib/authFetch';
 import PromoCodeField from './PromoCodeField';
+import HelpLine from './HelpLine';
+import { report } from '../lib/clientReport';
 
 function money(cents) { return '$' + (cents / 100).toFixed(2); }
 const lenLabel = (h) => (h < 1 ? '30 min' : `${h} hr`);
@@ -152,7 +154,11 @@ export default function BookingPanel({ kind = 'drop_in', cages, startsAt, settin
         json = { error: 'Could not reach the payment service. Check your connection and try again.' };
       }
       setBooking(false);
-      if (json.error || !json.clientSecret) { setErr(json.error || 'The card form could not load. Please try again.'); return; }
+      if (json.error || !json.clientSecret) {
+        report('Card form did not load', { error: json.error, kind, paymentId: r.payment_id });
+        setErr(json.error || 'The card form could not load. Please try again.');
+        return;
+      }
       setClientSecret(json.clientSecret);
     } else {
       setBooking(false);
@@ -293,6 +299,7 @@ export default function BookingPanel({ kind = 'drop_in', cages, startsAt, settin
                 )}
 
                 {err && <div style={{ fontSize: 12.5, color: '#BA0C2F', lineHeight: 1.6 }}>{err.charAt(0).toUpperCase() + err.slice(1)}</div>}
+                {err && <HelpLine compact phone={settings?.phone || undefined} />}
 
                 <button onClick={confirm} disabled={!ready || booking} style={{ ...primaryBtn, cursor: !ready || booking ? 'default' : 'pointer', opacity: !ready || booking ? 0.6 : 1 }}>
                   {booking ? 'Booking…' : net === 0 && !quoting ? 'Confirm booking' : isParty ? 'Continue to deposit' : 'Confirm booking'}

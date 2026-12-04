@@ -1,3 +1,4 @@
+import HelpLine from './HelpLine';
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { authFetch } from '../lib/authFetch';
@@ -212,6 +213,7 @@ export default function WaiverPanel({ userId, reason, teamToken, onSigned, onClo
               </div>
 
               {err && <div style={{ fontSize: 13.5, color: RED, lineHeight: 1.5 }}>{err}</div>}
+              {err && <HelpLine compact />}
             </div>
             <div style={{ padding: '14px 30px 18px', borderTop: '1px solid rgba(0,0,0,.08)', display: 'flex', justifyContent: 'flex-end', flex: 'none' }}>
               <button onClick={sign} disabled={!ready || working} style={{ ...primary, opacity: ready && !working ? 1 : 0.45, cursor: ready && !working ? 'pointer' : 'default' }}>

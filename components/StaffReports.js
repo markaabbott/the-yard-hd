@@ -92,6 +92,9 @@ export default function StaffReports({ tz }) {
           {kpi('Net revenue', money(r.money.netCents), `${money(r.money.grossCents)} collected · ${money(r.money.refundsCents)} refunds · ${money(r.money.feesCents)} card fees`)}
           {kpi('By method', money(r.money.grossCents), `Card ${money(r.money.method.card)} · Cash ${money(r.money.method.cash)} · Check ${money(r.money.method.check)}`)}
           {kpi('Bookings', r.bookings.total, `${r.bookings.noShows} no-shows · ${r.bookings.canceled} canceled`)}
+          {r.checkout && kpi('Online checkout', r.checkout.rate == null ? '—' : `${r.checkout.rate}%`,
+            r.checkout.started ? `${r.checkout.paid} paid of ${r.checkout.started} who reached the card form · ${r.checkout.dropped} left without paying` : 'No online checkouts in this range',
+            r.checkout.rate != null && r.checkout.rate < 60 ? '#8A5A00' : null)}
           {kpi('Still owed', money(r.owed.cents), r.owed.count ? `On ${r.owed.count} booking${r.owed.count === 1 ? '' : 's'} still on the books, any date` : 'Nothing outstanding', r.owed.cents ? '#8A5A00' : null)}
         </div>
 
