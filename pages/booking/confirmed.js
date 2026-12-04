@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabaseClient';
+import Logo from '../../components/Logo';
 
 export default function Confirmed() {
   const router = useRouter();
@@ -55,6 +56,7 @@ export default function Confirmed() {
 
   return (
     <main style={{ maxWidth: 480, margin: '0 auto', padding: '60px 20px', textAlign: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 28 }}><Logo height={40} href="/schedule" /></div>
       {status === 'confirmed' && reservations && (
         <>
           <div style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 500, fontSize: 24, textTransform: 'uppercase', marginBottom: 10 }}>
