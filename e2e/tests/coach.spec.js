@@ -2,10 +2,16 @@
 // and a coach only gets what a coach is allowed. Read-only: nothing is booked,
 // blocked or changed, so no staff alert emails go out.
 const { test, expect } = require('@playwright/test');
-const { readTokens } = require('../lib');
+const { readTokens, admin } = require('../lib');
 
 let tok;
-test.beforeAll(() => { tok = readTokens(); });
+test.beforeAll(async () => {
+  tok = readTokens();
+  const { data } = await admin().from('facility_settings').select('maintenance_mode').eq('id', 1).single();
+  down = data?.maintenance_mode === 'everyone';
+});
+let down = false;
+test.beforeEach(() => test.skip(down, 'Booking app is down for everyone but the owner'));
 
 test('staff schedule loads with the coach badge and coach-only tabs', async ({ page }) => {
   await page.goto('/staff');

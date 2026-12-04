@@ -33,7 +33,7 @@ export default async function handler(req, res) {
 
   const { data, error } = await asUser.rpc(fn, args);
   if (error) {
-    const status = error.code === '42501' ? 403 : ['22023', '22007', '23P01'].includes(error.code) ? 409 : 500;
+    const status = error.code === '42501' ? 403 : ['22023', '22007', '23P01', '55000'].includes(error.code) ? 409 : 500;
     return res.status(status).json({ error: error.message });
   }
 

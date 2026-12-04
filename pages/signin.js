@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../lib/AuthContext';
 import Logo from '../components/Logo';
+import { MaintenanceNote } from '../components/Maintenance';
 
 export default function SignIn() {
   const { signInWithGoogle, signInWithApple, signInWithMagicLink } = useAuth();
@@ -23,6 +24,7 @@ export default function SignIn() {
         <p style={{ textAlign: 'center', fontSize: 13.5, color: 'rgba(0,0,0,.6)', margin: 0 }}>
           Sign in to book a cage, join a team, or manage your membership.
         </p>
+        <MaintenanceNote />
 
         <button
           onClick={() => signInWithGoogle()}

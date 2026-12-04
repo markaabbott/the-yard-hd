@@ -1,4 +1,5 @@
 import { AuthProvider } from '../lib/AuthContext';
+import { MaintenanceGate } from '../components/Maintenance';
 
 export default function App({ Component, pageProps }) {
   return (
@@ -10,7 +11,7 @@ export default function App({ Component, pageProps }) {
         input, select, textarea, button { font-family: 'Merriweather Sans', sans-serif; }
         * { box-sizing: border-box; }
       `}</style>
-      <Component {...pageProps} />
+      <MaintenanceGate><Component {...pageProps} /></MaintenanceGate>
     </AuthProvider>
   );
 }

@@ -17,6 +17,7 @@ import StaffPromoCodes from '../components/StaffPromoCodes';
 import StaffAlerts from '../components/StaffAlerts';
 import StaffClinics from '../components/StaffClinics';
 import StaffCustomerList from '../components/StaffCustomerList';
+import { useAppStatus, MaintenanceBanner, MaintenanceDialog } from '../components/Maintenance';
 
 const RED = '#BA0C2F';
 const FALLBACK_TZ = 'America/Los_Angeles';
@@ -35,6 +36,8 @@ export default function Staff() {
   const [openId, setOpenId] = useState(null);
   const [showCanceled, setShowCanceled] = useState(false);
   const [flash, setFlash] = useState(null);
+  const [appStatus, , setAppStatus] = useAppStatus();
+  const [maintOpen, setMaintOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(null); // { tab, cageId?, startsAt?, fromHold? }
   const [blockOpen, setBlockOpen] = useState(null);
   const [view, setView] = useState('schedule'); // schedule | bookings | reports
@@ -162,6 +165,12 @@ export default function Staff() {
         </div>
         <nav style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 13, flexWrap: 'wrap', minWidth: 0 }}>
           <SignedInAs user={user} />
+          {data?.role === 'owner' && appStatus && (
+            <button onClick={() => setMaintOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, border: 'none', background: 'none', padding: 0, color: 'rgba(0,0,0,.6)', cursor: 'pointer', fontSize: 13 }}>
+              <span style={{ width: 8, height: 8, borderRadius: 4, background: appStatus.mode === 'off' ? '#1E9E4F' : '#D98A00' }} />
+              App: {appStatus.mode === 'off' ? 'Live' : 'Down'}
+            </button>
+          )}
           <button onClick={() => setAlertsOpen(true)} style={{ border: 'none', background: 'none', padding: 0, color: 'rgba(0,0,0,.6)', cursor: 'pointer', fontSize: 13 }}>Email alerts</button>
           <Link href="/schedule" style={{ color: 'rgba(0,0,0,.6)' }}>Customer booking</Link>
           <button onClick={() => signOut()} style={{ border: 'none', background: 'none', padding: 0, color: 'rgba(0,0,0,.6)', cursor: 'pointer', fontSize: 13 }}>Sign out</button>
@@ -227,6 +236,10 @@ export default function Staff() {
           </label>
         )}
       </div>}
+
+      <MaintenanceBanner status={appStatus} isOwner={data?.role === 'owner'} onChange={() => setMaintOpen(true)} />
+      {maintOpen && <MaintenanceDialog status={appStatus} onClose={() => setMaintOpen(false)}
+        onSaved={(s) => { setAppStatus(s); setMaintOpen(false); setFlash(s.mode === 'off' ? 'The booking app is live again.' : s.mode === 'customers' ? 'The app is down for customers. Staff can keep working.' : 'The app is down for everyone but you.'); }} />}
 
       {flash && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, fontSize: 13.5, padding: '10px 14px', borderRadius: 8, marginBottom: 12, background: '#E8F0EA', color: '#14532A' }}>

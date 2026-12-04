@@ -10,6 +10,8 @@ test.beforeAll(async () => {
   s = data;
   tok = readTokens();
 });
+// The owner switched on maintenance mode: customers can't book, so there's nothing to check.
+test.beforeEach(() => test.skip(s.maintenance_mode && s.maintenance_mode !== 'off', 'Booking app is down for maintenance'));
 
 async function openSchedule(page) {
   await page.goto('/schedule');
